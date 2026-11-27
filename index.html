@@ -1163,7 +1163,7 @@ window.HQRA_FCM={apiKey:"AIzaSyCWbTKdlHqAL63mGY4c9qh3i4wXuRcdDqg",projectId:"hqr
 </script>
 <script id="hqra-update">
 /* নতুন সংস্করণ এলে সদস্যের অ্যাপ নিজে নতুন হয়ে যাবে (লিংক বদলাতে হবে না) */
-window.HQRA_APP_VER="2026-11-15-1900";
+window.HQRA_APP_VER="2026-11-25-1700";
 window.hqraDoUpdate=function(){
  try{if(typeof hqraKeepAlive==='function')hqraKeepAlive(120000)}catch(e){}
  try{localStorage.setItem('hqra_upd_ls',(window.__hqLatest||'1')+'|'+Date.now())}catch(e){}
@@ -2830,6 +2830,106 @@ body.hq-dark .hp-more{color:#34d399}
  function bnN(n){return String(n).replace(/\d/g,function(x){return'০১২৩৪৫৬৭৮৯'[x]})}
  var _r=renderCustomerData;renderCustomerData=function(d){_r.apply(this,arguments);try{plus(d)}catch(e){console.warn('homeplus',e)}};
  applyPrefs();
+})();
+</script>
+<script id="hqra-loan">
+/* ===== কর্জে হাসানা (সুদমুক্ত ঋণ) — সদস্য অ্যাপ ===== */
+(function(){
+var DOCB='https://firestore.googleapis.com/v1/projects/hqra-foundation/databases/(default)/documents';
+var LN=[],LC=null,loaded=false;
+function E(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function N(v){return Number(v||0)}
+function bd(n){return String(n).replace(/\d/g,function(d){return '০১২৩৪৫৬৭৮৯'[d]})}
+function tk(n){return '৳'+bd(Math.round(N(n)).toLocaleString('en-IN'))}
+function dBD(s){var m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?bd(m[3]+'/'+m[2]+'/'+m[1]):'-'}
+function norm(s){return String(s||'').replace(/[০-৯]/g,function(d){return '০১২৩৪৫৬৭৮৯'.indexOf(d)})}
+function cfg(){var c=LC||{};return {open:c.open===true,message:c.message||'',minMonths:c.minMonths!=null?N(c.minMonths):6,multiplier:c.multiplier!=null?N(c.multiplier):1,maxAmount:c.maxAmount!=null?N(c.maxAmount):10000,maxMonths:c.maxMonths!=null?N(c.maxMonths):10,guarantors:c.guarantors!=null?N(c.guarantors):2,allowDue:c.allowDue!=null?N(c.allowDue):1}}
+/* কিস্তির তালিকা: প্রথম কিস্তির তারিখ থেকে প্রতি মাসে; আদায় ক্রমানুসারে মেলানো হয় */
+function sched(l){
+ var months=Math.max(1,N(l.months)),amt=N(l.amount),inst=N(l.installment)||Math.ceil(amt/months),out=[],left=amt,paid=(l.repayments||[]).reduce(function(a,r){return a+N(r.amount)},0),cum=0;
+ var base=String(l.firstDue||'').match(/^(\d{4})-(\d{2})-(\d{2})/);
+ for(var i=0;i<months;i++){
+  var a=(i===months-1)?left:Math.min(inst,left);left-=a;cum+=a;
+  var due='';if(base){var d=new Date(Date.UTC(+base[1],+base[2]-1+i,1));var dim=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(+base[3],dim));due=d.toISOString().slice(0,10)}
+  out.push({no:i+1,due:due,amount:a,paid:paid>=cum-0.005,part:(paid<cum&&paid>cum-a)})}
+ return out}
+function paidOf(l){return (l.repayments||[]).reduce(function(a,r){return a+N(r.amount)},0)}
+async function load(){
+ try{var d=await hqraMember.post(DOCB+':runQuery',{structuredQuery:{from:[{collectionId:'hqra_loans'}],where:{fieldFilter:{field:{fieldPath:'loginEmail'},op:'EQUAL',value:{stringValue:hqraMember._sess().email}}}}});
+  LN=(Array.isArray(d)?d:[]).filter(function(x){return x.document}).map(function(x){return hqraMember._fromFields(x.document.fields||{})}).sort(function(a,b){return String(b.createdAt||'').localeCompare(String(a.createdAt||''))});loaded=true}catch(e){console.warn('loan',e)}
+ try{var r=await fetch(DOCB+'/hqra_config/loan',{cache:'no-store'});LC=r.ok?hqraMember._fromFields((await r.json()).fields||{}):null}catch(e){}
+ render()}
+function stLbl(s){return s==='active'?'<b style="color:#34d399">✅ ঋণ দেওয়া হয়েছে</b>':s==='closed'?'<b style="color:#93c5fd">🔒 পরিশোধিত</b>':s==='rejected'?'<b style="color:#f87171">❌ বাতিল</b>':'<b style="color:#fbbf24">⏳ যাচাইয়ের অপেক্ষায়</b>'}
+function elig(){
+ var d=window.HQRA_MEMBER_DATA||{},st=d.statement||{},m=d.member||{},c=cfg();
+ var why=[],jd=m.joinDate||st.joinDate,mo=null;
+ if(jd){var j=new Date(jd);if(!isNaN(j)){var n=new Date();mo=(n.getFullYear()-j.getFullYear())*12+n.getMonth()-j.getMonth()}}
+ if(mo!==null&&mo<c.minMonths)why.push('ঋণ নিতে কমপক্ষে '+bd(c.minMonths)+' মাস সদস্য থাকতে হবে (আপনি '+bd(mo)+' মাস)।');
+ var dm=N(st.duesAmount)>0?N(st.duesDue)/N(st.duesAmount):0;
+ if(dm>c.allowDue+0.001)why.push('চাঁদা বকেয়া আছে — আগে বকেয়া পরিশোধ করুন।');
+ var open=LN.filter(function(l){return l.status==='pending'||l.status==='active'});
+ if(open.length)why.push(open[0].status==='pending'?'আপনার একটি আবেদন যাচাইয়ের অপেক্ষায় আছে।':'আপনার একটি ঋণ এখনও চলমান।');
+ var pr=0;try{pr=calcPers(d)}catch(e){}
+ var lim=Math.floor(Math.min(c.maxAmount,pr*c.multiplier)/100)*100;
+ if(lim<=0)why.push('আপনার জমার ভিত্তিতে এখন ঋণের সীমা নেই।');
+ return {why:why,limit:lim,pers:pr}}
+function calcPers(d){try{
+ var m=(d&&d.member)||{},st=(d&&d.statement)||{},dues=(d&&d.dues)||[],shares=(d&&d.sharePayments)||[];
+ var duesPaid=dues.reduce(function(a,x){return a+N(x.amount)},0),sharePaid=Math.max(N(m.sharePaid),shares.reduce(function(a,x){return a+N(x.amount)},0));
+ var fa=dues.reduce(function(a,x){return a+Math.round(N(x.amount)*window.hqFR(x.months,x.date))},0)+Math.round(sharePaid/16);
+ var f=hqFundSplit(duesPaid+sharePaid,!!(st.welfareOff||m.welfareOff),fa);return f.med+f.gen}catch(e){return 0}}
+function render(){
+ var b=document.getElementById('loanBoard');if(!b)return;var c=cfg(),e=elig();
+ var h='<div class="section-title"><i></i><h2>🤲 কর্জে হাসানা (সুদমুক্ত ঋণ)</h2></div><div class="fd-card">';
+ if(!c.open)h+='<div class="rrow" style="display:block"><b>ঋণের আবেদন এখন বন্ধ</b><small style="display:block;margin-top:4px;opacity:.85">'+E(c.message||'প্রশাসক চালু করলে এখানে আবেদন করতে পারবেন।')+'</small></div>';
+ else h+='<div class="muted" style="font-size:12.5px;line-height:1.7;margin-bottom:8px">সুদ ছাড়া ঋণ — শুধু আসল টাকা ফেরত। সর্বোচ্চ '+tk(c.maxAmount)+' (জমার '+bd(c.multiplier)+' গুণের বেশি নয়), মেয়াদ সর্বোচ্চ '+bd(c.maxMonths)+' মাস, মাসিক কিস্তি।</div>'
+  +(e.limit>0?'<div class="rrow"><span>আপনি সর্বোচ্চ নিতে পারেন</span><b>'+tk(e.limit)+'</b></div>':'')
+  +(e.why.length?'<div style="background:#3b2a12;border-radius:10px;padding:8px 10px;font-size:12.5px;line-height:1.7;margin:6px 0;color:#fde68a">'+e.why.map(function(w){return '• '+E(w)}).join('<br>')+'</div>':'')
+  +'<button class="btn" style="margin-top:6px'+(e.why.length?';opacity:.55':'')+'" onclick="hqLoanOpen()">🤲 ঋণের আবেদন করুন</button>';
+ if(LN.length)h+='<h3 style="margin:14px 0 4px;font-size:14px">আমার ঋণ</h3>'+LN.map(function(l){
+  var p=paidOf(l),bal=Math.max(0,N(l.amount)-p),s='<div class="rrow" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+tk(l.amount)+' • '+bd(l.months)+' মাস</b>'+stLbl(l.status)+'</div><small style="display:block;margin-top:3px;opacity:.8">আবেদন: '+dBD(l.createdAt)+(l.purpose?' • '+E(l.purpose):'')+'</small>';
+  if(l.status==='rejected'&&l.rejectReason)s+='<small style="display:block;margin-top:3px;color:#f87171">কারণ: '+E(l.rejectReason)+'</small>';
+  if(l.status==='active'||l.status==='closed'){
+   s+='<div style="margin-top:6px;font-size:13px;line-height:1.8">মাসিক কিস্তি: <b>'+tk(l.installment)+'</b> • পরিশোধ: <b style="color:#34d399">'+tk(p)+'</b> • বাকি: <b>'+tk(bal)+'</b></div>';
+   s+='<details style="margin-top:6px"><summary style="cursor:pointer;font-size:13px;opacity:.9">কিস্তির তালিকা</summary>'+sched(l).map(function(x){return '<div style="display:flex;justify-content:space-between;font-size:12.5px;padding:4px 0;border-top:1px solid rgba(255,255,255,.1)"><span>'+bd(x.no)+'। '+dBD(x.due)+'</span><span>'+tk(x.amount)+' '+(x.paid?'✅':x.part?'🟡':'⏳')+'</span></div>'}).join('')+'</details>';
+   if((l.repayments||[]).length)s+='<details style="margin-top:4px"><summary style="cursor:pointer;font-size:13px;opacity:.9">আমার জমা দেওয়া কিস্তি</summary>'+l.repayments.map(function(r){return '<div style="font-size:12.5px;padding:3px 0;border-top:1px solid rgba(255,255,255,.1)">'+dBD(r.date)+' • '+tk(r.amount)+(r.method?' • '+E(r.method):'')+'</div>'}).join('')+'</details>';
+   s+='<div class="muted" style="font-size:11.5px;margin-top:6px">কিস্তি দিতে বিকাশ বা ব্যাংকে ফাউন্ডেশনের নম্বরে পাঠিয়ে প্রশাসককে জানান।</div>'}
+  return s+'</div>'}).join('');
+ b.innerHTML=h+'</div>'}
+function modal(html){var o=document.getElementById('lnBox');if(o)o.remove();o=document.createElement('div');o.id='lnBox';o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:9999;display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto';o.innerHTML='<div style="background:#13233d;color:#fff;border-radius:18px;padding:18px;max-width:400px;width:100%;max-height:92vh;overflow:auto">'+html+'</div>';document.body.appendChild(o)}
+window.hqLoanClose=function(){var o=document.getElementById('lnBox');if(o)o.remove()};
+window.hqLoanOpen=async function(){
+ modal('<p style="text-align:center">অপেক্ষা করুন…</p>');
+ try{var r=await fetch(DOCB+'/hqra_config/loan',{cache:'no-store'});LC=r.ok?hqraMember._fromFields((await r.json()).fields||{}):null}catch(e){modal('<h3 style="margin:0 0 8px">ইন্টারনেট সংযোগ নেই</h3><button class="btn" onclick="hqLoanClose()">বন্ধ করুন</button>');return}
+ var c=cfg();if(!c.open){render();modal('<h3 style="margin:0 0 8px">⛔ ঋণের আবেদন এখন বন্ধ</h3><p style="line-height:1.7">'+E(c.message||'প্রশাসক চালু করলে আবেদন করতে পারবেন।')+'</p><button class="btn" onclick="hqLoanClose()">ঠিক আছে</button>');return}
+ var e=elig();if(e.why.length){modal('<h3 style="margin:0 0 8px">এখন আবেদন করা যাচ্ছে না</h3><p style="line-height:1.8">'+e.why.map(E).join('<br>')+'</p><button class="btn" onclick="hqLoanClose()">ঠিক আছে</button>');return}
+ var s='width:100%;padding:12px;margin:6px 0;border-radius:10px;background:#0f1d33;color:#fff;border:1px solid #2c4468;box-sizing:border-box;font-size:15px',g='';
+ for(var i=1;i<=c.guarantors;i++)g+='<label style="font-size:13px">জামিনদার '+bd(i)+' (সদস্যের নাম ও মোবাইল)</label><input id="lnG'+i+'" placeholder="যেমন: রহিম — 01XXXXXXXXX" style="'+s+'">';
+ var mo='';for(var k=1;k<=c.maxMonths;k++)mo+='<option value="'+k+'"'+(k===c.maxMonths?' selected':'')+'>'+bd(k)+' মাস</option>';
+ modal('<h3 style="margin:0 0 4px">🤲 ঋণের আবেদন (সুদমুক্ত)</h3><div style="font-size:12.5px;opacity:.85;line-height:1.6">আপনি সর্বোচ্চ <b>'+tk(e.limit)+'</b> নিতে পারবেন। শুধু আসল টাকা ফেরত দিতে হবে।</div>'
+  +'<label style="font-size:13px;margin-top:8px;display:block">কত টাকা লাগবে</label><input id="lnAmt" type="number" inputmode="decimal" style="'+s+'" placeholder="৳ 0">'
+  +'<label style="font-size:13px">কত মাসে ফেরত দেবেন</label><select id="lnMo" style="'+s+'" onchange="hqLoanCalc()">'+mo+'</select>'
+  +'<div id="lnInst" style="font-size:13px;color:#93c5fd;min-height:18px"></div>'
+  +'<label style="font-size:13px">ঋণের কারণ</label><input id="lnWhy" style="'+s+'" placeholder="যেমন: চিকিৎসা, ব্যবসা">'+g
+  +'<div id="lnMsg" style="font-size:13px;min-height:18px;margin:4px 0"></div><div style="display:flex;gap:8px"><button class="btn" id="lnBtn" style="flex:1" onclick="hqLoanSend()">আবেদন পাঠান</button><button class="btn" style="flex:1;background:#334155" onclick="hqLoanClose()">বন্ধ</button></div>');
+ var a=document.getElementById('lnAmt');if(a)a.oninput=window.hqLoanCalc};
+window.hqLoanCalc=function(){var a=N(document.getElementById('lnAmt').value),m=N(document.getElementById('lnMo').value),el=document.getElementById('lnInst');if(el)el.textContent=a>0&&m>0?'মাসিক কিস্তি প্রায় '+tk(Math.ceil(a/m)):''};
+window.hqLoanSend=async function(){
+ var c=cfg(),e=elig(),amt=N(document.getElementById('lnAmt').value),mo=N(document.getElementById('lnMo').value),why=document.getElementById('lnWhy').value.trim(),msg=document.getElementById('lnMsg'),bt=document.getElementById('lnBtn');
+ var say=function(t,ok){msg.textContent=t;msg.style.color=ok?'#34d399':'#f87171'};
+ if(!(amt>0))return say('টাকার পরিমাণ লিখুন।');if(amt>e.limit)return say('আপনি সর্বোচ্চ '+tk(e.limit)+' নিতে পারবেন।');
+ if(!(mo>=1&&mo<=c.maxMonths))return say('মেয়াদ ঠিক করুন।');if(!why)return say('ঋণের কারণ লিখুন।');
+ var gs=[];for(var i=1;i<=c.guarantors;i++){var v=(document.getElementById('lnG'+i)||{}).value||'';v=v.trim();if(v.length<5)return say('জামিনদার '+bd(i)+' এর নাম ও মোবাইল লিখুন।');gs.push(v.slice(0,120))}
+ if(!confirm(tk(amt)+' ঋণের আবেদন ('+bd(mo)+' মাস) পাঠাবেন?'))return;
+ bt.disabled=true;
+ var d=window.HQRA_MEMBER_DATA||{},st=d.statement||{},id='ln-'+Date.now()+Math.floor(Math.random()*900+100);
+ var o={id:id,memberKey:String(st.id||''),loginEmail:String(st.loginEmail||''),memberNo:String(st.memberNo||''),name:String(st.name||''),phone:String(st.phone||''),amount:amt,months:mo,purpose:why.slice(0,200),guarantors:gs,persSnap:Math.round(e.pers),status:'pending',createdAt:new Date().toISOString()},f={};
+ Object.keys(o).forEach(function(k){f[k]=toFsV(o[k])});
+ try{await hqraMember.post(DOCB+'/hqra_loans/'+encodeURIComponent(id)+'?currentDocument.exists=false',{fields:f},'PATCH');LN.unshift(o);render();say('✅ আবেদন পাঠানো হয়েছে। কমিটি যাচাই করে জানাবে।',true);setTimeout(window.hqLoanClose,1800)}
+ catch(er){say(er.status===403?'এই মুহূর্তে আবেদন নেওয়া হচ্ছে না।':'পাঠানো যায়নি, আবার চেষ্টা করুন।')}
+ bt.disabled=false};
+var _rf2=window.renderFunds;
+if(typeof _rf2==='function'){window.renderFunds=renderFunds=function(d){var r=_rf2.apply(this,arguments);try{var el=document.getElementById('fundBoard');if(el){var b=document.getElementById('loanBoard');if(!b){b=document.createElement('div');b.id='loanBoard';el.appendChild(b)}render();if(!loaded)load()}}catch(e){console.warn('loanr',e)}return r}}
 })();
 </script>
 </body></html>
