@@ -259,6 +259,7 @@ div[style*="position:fixed"][style*="rgba(0,0,0,.7)"]{background:rgba(10,40,30,.
     <div><span style="font-size:12px;color:#d5e6e1">মোট পরিশোধ</span><div id="dashTotalPaid" class="balance-big">৳ ০</div></div>
     <div class="home-stats"><div><small>জমা</small><b id="dashDuesPaid">৳ ০</b></div><div><small>শেয়ার</small><b id="dashSharePaid">৳ ০</b></div><div><small>মোট বকেয়া</small><b id="dashTotalDue">৳ ০</b></div></div>
   </div>
+  <div id="homeTop" class="section"></div>
   <div id="payCta" class="section"></div>
   <div id="noticeBanner" class="notice-banner hidden" aria-live="polite"><div id="noticeSlide"></div><div id="noticeDots" class="notice-dots"></div></div>
   <div id="fundBoard" class="section"></div>
@@ -2930,6 +2931,60 @@ window.hqLoanSend=async function(){
  bt.disabled=false};
 var _rf2=window.renderFunds;
 if(typeof _rf2==='function'){window.renderFunds=renderFunds=function(d){var r=_rf2.apply(this,arguments);try{var el=document.getElementById('fundBoard');if(el){var b=document.getElementById('loanBoard');if(!b){b=document.createElement('div');b.id='loanBoard';el.appendChild(b)}render();if(!loaded)load()}}catch(e){console.warn('loanr',e)}return r}}
+})();
+</script>
+<style id="hq-hometop">
+#homeTop{margin:0 0 12px}
+.ht-clock{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid #dbe6df;border-radius:14px;padding:9px 14px;margin-bottom:10px;box-shadow:0 2px 8px rgba(11,107,79,.08)}
+.ht-clock b{color:#0b6b4f;font-size:15px}.ht-clock span{color:#8a6a00;font-weight:800;font-size:15px}
+.ht-tick{display:flex;align-items:center;background:#b3261e;color:#fff;border-radius:12px;overflow:hidden;margin-bottom:10px;height:38px}
+.ht-tick .lb{flex:none;background:#7d1912;padding:0 11px;height:100%;display:flex;align-items:center;font-weight:800;font-size:13.5px;z-index:2}
+.ht-tick .tr{flex:1;overflow:hidden;position:relative;height:100%}
+.ht-tick .tx{position:absolute;white-space:nowrap;top:0;line-height:38px;font-weight:700;font-size:14.5px;animation:htmq 18s linear infinite;will-change:transform}
+@keyframes htmq{from{transform:translateX(100vw)}to{transform:translateX(-100%)}}
+.ht-ban{position:relative;border-radius:16px;overflow:hidden;margin-bottom:10px;background:#0b3d2e;aspect-ratio:16/7;border:2px solid #c9a227}
+.ht-ban img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .6s}
+.ht-ban img.on{opacity:1}
+.ht-dots{position:absolute;bottom:6px;left:0;right:0;display:flex;justify-content:center;gap:5px}
+.ht-dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.55)}.ht-dots i.on{background:#f3d26b}
+.ht-cd{background:linear-gradient(145deg,#0d5a42,#073d2d);border:2.5px solid #c9a227;border-radius:16px;padding:12px;text-align:center;color:#fff;margin-bottom:10px}
+.ht-cd h3{margin:0 0 8px;font-size:17px;color:#f3d26b}
+.ht-cd .g{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.ht-cd .g div{background:#fff;color:#0b3d2e;border-radius:11px;padding:7px 2px}
+.ht-cd .g b{display:block;font-size:22px}.ht-cd .g small{font-size:11.5px;color:#5b6b63}
+</style>
+<script id="hq-hometop-js">
+(function(){
+ var DOC='https://firestore.googleapis.com/v1/projects/hqra-foundation/databases/(default)/documents/hqra_config/home',KEY='hq_home_cfg_v1';
+ var CFG={clockOn:true,tickerOn:true,tickerText:'',cdOn:false,cdTitle:'',cdAt:'',banners:[],maintOn:false,maintMsg:''},notices=[],bi=0,btimer=null,sig='';
+ function bn(s){return String(s).replace(/\d/g,function(d){return '০১২৩৪৫৬৭৮৯'[d]})}
+ function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+ var OKIMG=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/;
+ function fv(v){if(!v)return null;if('stringValue' in v)return v.stringValue;if('booleanValue' in v)return v.booleanValue;if('integerValue' in v)return Number(v.integerValue);if('arrayValue' in v)return (v.arrayValue.values||[]).map(fv);return null}
+ function merge(o){var c={clockOn:true,tickerOn:true,tickerText:'',cdOn:false,cdTitle:'',cdAt:'',banners:[],maintOn:false,maintMsg:''};if(o){['clockOn','tickerOn','cdOn','maintOn'].forEach(function(k){if(typeof o[k]==='boolean')c[k]=o[k]});['tickerText','cdTitle','cdAt','maintMsg'].forEach(function(k){if(typeof o[k]==='string')c[k]=o[k]});if(Array.isArray(o.banners))c.banners=o.banners.filter(function(x){return OKIMG.test(x)}).slice(0,5)}CFG=c}
+ try{merge(JSON.parse(localStorage.getItem(KEY)||'null'))}catch(e){}
+ function maint(){var o=document.getElementById('htMaint');if(!CFG.maintOn){if(o)o.remove();document.documentElement.style.overflow='';return}
+  if(!o){o=document.createElement('div');o.id='htMaint';o.style.cssText='position:fixed;inset:0;z-index:2147483000;background:linear-gradient(160deg,#06483f,#0b6b4f);display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#fff;font-family:inherit';document.body.appendChild(o)}
+  o.innerHTML='<div style="max-width:340px"><div style="font-size:64px">🛠️</div><h2 style="margin:10px 0;color:#f3d26b">আপডেটের কাজ চলছে</h2><div style="font-size:16px;line-height:1.8">'+esc(CFG.maintMsg||'অ্যাপটি এখন আপডেট করা হচ্ছে। কিছুক্ষণ পরে আবার চেষ্টা করুন। অসুবিধার জন্য দুঃখিত।')+'</div><button onclick="location.reload()" style="margin-top:18px;padding:11px 26px;border:0;border-radius:12px;background:#f3d26b;color:#3d2e00;font-weight:800;font-size:16px">🔄 আবার দেখুন</button></div>';document.documentElement.style.overflow='hidden'}
+ function load(){fetch(DOC,{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(!j)return;var f=j.fields||{},o={};Object.keys(f).forEach(function(k){o[k]=fv(f[k])});merge(o);try{localStorage.setItem(KEY,JSON.stringify(CFG))}catch(e){}maint();render()}).catch(function(){})}
+ function ticks(){var t=[];notices.forEach(function(n){if(n&&n.title)t.push('📌 '+n.title)});if(CFG.tickerText)t.unshift('📢 '+CFG.tickerText);return t}
+ function clockTxt(){var d=new Date(),h=d.getHours(),m=d.getMinutes(),p=h<4?'রাত':h<6?'ভোর':h<12?'সকাল':h<15?'দুপুর':h<18?'বিকাল':h<20?'সন্ধ্যা':'রাত',h12=h%12||12;
+  var ds='';try{ds=d.toLocaleDateString('bn-BD',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}catch(e){ds=d.toDateString()}
+  return[ds,p+' '+bn((h12<10?'0':'')+h12+':'+(m<10?'0':'')+m)]}
+ function render(){var box=document.getElementById('homeTop');if(!box)return;
+  var t=ticks(),s=JSON.stringify([CFG,t]);if(s===sig)return;sig=s;var h='';
+  if(CFG.clockOn){var c=clockTxt();h+='<div class="ht-clock"><b id="htDate">'+esc(c[0])+'</b><span id="htTime">🕐 '+esc(c[1])+'</span></div>'}
+  if(CFG.tickerOn&&t.length){var txt=esc(t.join('   •   '));h+='<div class="ht-tick"><div class="lb">📢 নোটিশ</div><div class="tr"><div class="tx" style="animation-duration:'+Math.max(14,Math.round(txt.length*0.22))+'s">'+txt+'</div></div></div>'}
+  if(CFG.banners.length){h+='<div class="ht-ban">'+CFG.banners.map(function(b,i){return '<img alt="" src="'+b+'" class="'+(i===0?'on':'')+'">'}).join('')+(CFG.banners.length>1?'<div class="ht-dots">'+CFG.banners.map(function(_,i){return '<i class="'+(i===0?'on':'')+'"></i>'}).join('')+'</div>':'')+'</div>'}
+  if(CFG.cdOn&&CFG.cdAt&&!isNaN(Date.parse(CFG.cdAt))){h+='<div class="ht-cd"><h3>⏳ '+esc(CFG.cdTitle||'আর বাকি')+'</h3><div class="g" id="htCd"></div></div>'}
+  box.innerHTML=h;bi=0;if(btimer){clearInterval(btimer);btimer=null}
+  if(CFG.banners.length>1)btimer=setInterval(function(){var im=box.querySelectorAll('.ht-ban img'),dt=box.querySelectorAll('.ht-dots i');if(!im.length)return;im[bi].classList.remove('on');dt[bi]&&dt[bi].classList.remove('on');bi=(bi+1)%im.length;im[bi].classList.add('on');dt[bi]&&dt[bi].classList.add('on')},4500);
+  tick()}
+ function tick(){var a=document.getElementById('htDate'),b=document.getElementById('htTime');if(a&&b){var c=clockTxt();a.textContent=c[0];b.textContent='🕐 '+c[1]}
+  var g=document.getElementById('htCd');if(g){var ms=Date.parse(CFG.cdAt)-Date.now();if(ms<=0){g.parentNode.style.display='none'}else{var s=Math.floor(ms/1000),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=s%60;g.innerHTML=[[d,'দিন'],[h,'ঘণ্টা'],[m,'মিনিট'],[x,'সেকেন্ড']].map(function(p){return '<div><b>'+bn(p[0])+'</b><small>'+p[1]+'</small></div>'}).join('')}}}
+ var _nb=window.hqNoticeBanner;window.hqNoticeBanner=function(ns){try{notices=(Array.isArray(ns)?ns:[]).slice(0,5);render()}catch(e){}return _nb&&_nb.apply(this,arguments)};
+ setInterval(tick,1000);setInterval(load,300000);document.addEventListener('visibilitychange',function(){if(!document.hidden)load()});
+ maint();var iv=setInterval(function(){if(document.getElementById('homeTop')){clearInterval(iv);render();load()}},200);
 })();
 </script>
 </body></html>
