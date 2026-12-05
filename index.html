@@ -928,13 +928,13 @@ setTimeout(()=>{try{hqFixNode(document.body)}catch(e){}},300);
 </script><script id="hqra-fund">
 /* ===== ফান্ড ড্যাশবোর্ড (মোট জমার ৪০/৪০/১০/১০ ভাগ) ===== */
 const HQ_FUNDS=[{k:'med',n:'মেডিকেল ফান্ড',p:40,ic:'🩺',c:'#60a5fa'},{k:'gen',n:'জেনারেল ফান্ড',p:40,ic:'💼',c:'#34d399'},{k:'fnd',n:'ফাউন্ডেশন পরিচালনা ফান্ড',p:10,ic:'🏛️',c:'#f87171'},{k:'wel',n:'মানব কল্যাণ ফান্ড',p:10,ic:'🤲',c:'#f87171'}];
-function hqFundSplit(total,off,fa){const t=Math.max(0,Math.round(Number(total)||0));const fnd=(fa==null?Math.round(t/16):fa),b=t-fnd;if(off){const a=Math.round(b/2);return {med:a,gen:b-a,fnd:fnd,wel:0,total:t}}const med=Math.round(b*0.45),gen=Math.round(b*0.45);return {med:med,gen:gen,fnd:fnd,wel:b-med-gen,total:t}}
+function hqFundSplit(total,off,fa){const t=Math.max(0,Math.round(Number(total)||0));const fnd=(fa==null?Math.round(t/16):Math.round(fa)),b=t-fnd;if(off){const a=Math.round(b/2);return {med:a,gen:b-a,fnd:fnd,wel:0,total:t}}const wel=Math.round(b*0.10),med=Math.round(b*0.45),gen=b-wel-med;return {med:med,gen:gen,fnd:fnd,wel:wel,total:t}}
 function renderFunds(d){
  const el=document.getElementById('fundBoard');if(!el)return;
  const m=(d&&d.member)||{},dues=(d&&d.dues)||[],shares=(d&&d.sharePayments)||[],num=v=>Number(v||0);
  const duesPaid=dues.reduce((a,x)=>a+num(x.amount),0);
  const sharePaid=Math.max(num(m.sharePaid),shares.reduce((a,x)=>a+num(x.amount),0));
- const OFF=!!((d&&d.statement&&d.statement.welfareOff)||m.welfareOff);const fa=dues.reduce((a,x)=>a+Math.round(num(x.amount)*hqFR(x.months,x.date)),0)+Math.round(sharePaid/16);const f=hqFundSplit(duesPaid+sharePaid,OFF,fa);
+ const OFF=!!((d&&d.statement&&d.statement.welfareOff)||m.welfareOff);const fa=dues.reduce((a,x)=>a+num(x.amount)*hqFR(x.months,x.date),0)+(sharePaid/16);const f=hqFundSplit(duesPaid+sharePaid,OFF,fa);
  const up=(d&&d.statement&&d.statement.updatedAt)?new Date(d.statement.updatedAt):null;
  const tile=(x,warn)=>{const bd=x.k==='fnd'?'<span class="fd-bdg b1"><span>ⓘ</span> <span>অতিরিক্ত ৳২০ (২০২৭ থেকে ৳৫০)</span></span>':x.k==='wel'?(OFF?'<span class="fd-bdg b2"><span>⏸️</span> <span>আপনি এতে অংশ নেননি</span></span>':'<span class="fd-bdg b2"><span>🎁</span> <span>মূল টাকার ১০%</span></span>'):'';const nt=x.k==='fnd'?'<div class="fd-nt"><span>ℹ️</span> <span>ফেরতযোগ্য নয় - ফাউন্ডেশন অনুদান</span></div>':x.k==='wel'?'<div class="fd-nt"><span>✋</span> <span>'+(OFF?'বন্ধ আছে - ০ টাকা':'ফেরতযোগ্য নয় - সাদাকাহ হিসেবে গণ্য')+'</span></div>':'';return `<div class="fd-tile ${warn?'warn':''}" style="${warn?'padding-top:14px':''}"><div class="fd-ic" style="background:${x.c}22">${x.ic}</div><div class="fd-n">${x.n}</div><b style="color:${x.c}">${taka(f[x.k])}</b>${bd}${nt}</div>`};
  el.innerHTML=`<div class="section-title"><i></i><h2>ফান্ড ড্যাশবোর্ড</h2></div>
@@ -2640,7 +2640,7 @@ var EMM={'বিকাশ':'bKash','ব্যাংক':'Bank','নগদ':'Cash
 function calc(d){
  var num=function(v){return Number(v||0)},m=(d&&d.member)||{},st=(d&&d.statement)||{},dues=(d&&d.dues)||[],shares=(d&&d.sharePayments)||[];
  var duesPaid=dues.reduce(function(a,x){return a+num(x.amount)},0),sharePaid=Math.max(num(m.sharePaid),shares.reduce(function(a,x){return a+num(x.amount)},0));
- var fa=dues.reduce(function(a,x){return a+Math.round(num(x.amount)*hqFR(x.months,x.date))},0)+Math.round(sharePaid/16);
+ var fa=dues.reduce(function(a,x){return a+num(x.amount)*hqFR(x.months,x.date)},0)+(sharePaid/16);
  var f=hqFundSplit(duesPaid+sharePaid,!!(st.welfareOff||m.welfareOff),fa);
  var pers=f.med+f.gen,profit=num(st.profitTotal);
  var paid=WD.filter(function(w){return w.status==='paid'}).reduce(function(a,w){return a+num(w.amount)},0);
@@ -2803,7 +2803,7 @@ body.hq-dark .hp-more{color:#34d399}
   var duesPaid=dues.reduce(function(a,x){return a+num(x.amount)},0);
   var sharePaid=Math.max(num(m.sharePaid),shares.reduce(function(a,x){return a+num(x.amount)},0));
   var OFF=!!((d&&d.statement&&d.statement.welfareOff)||m.welfareOff);
-  var fa=dues.reduce(function(a,x){return a+Math.round(num(x.amount)*hqFR(x.months,x.date))},0)+Math.round(sharePaid/16);
+  var fa=dues.reduce(function(a,x){return a+num(x.amount)*hqFR(x.months,x.date)},0)+(sharePaid/16);
   var f=hqFundSplit(duesPaid+sharePaid,OFF,fa);
   var up=(d&&d.statement&&d.statement.updatedAt)?new Date(d.statement.updatedAt):null;
   var T=function(x,em){return'<div class="fx-t" style="--c:'+x.c+'"><i>'+x.ic+'</i><div><small>'+x.n+'</small><b>'+taka(f[x.k])+'</b><em>'+em+'</em></div></div>'};
@@ -2877,7 +2877,7 @@ function elig(){
 function calcPers(d){try{
  var m=(d&&d.member)||{},st=(d&&d.statement)||{},dues=(d&&d.dues)||[],shares=(d&&d.sharePayments)||[];
  var duesPaid=dues.reduce(function(a,x){return a+N(x.amount)},0),sharePaid=Math.max(N(m.sharePaid),shares.reduce(function(a,x){return a+N(x.amount)},0));
- var fa=dues.reduce(function(a,x){return a+Math.round(N(x.amount)*window.hqFR(x.months,x.date))},0)+Math.round(sharePaid/16);
+ var fa=dues.reduce(function(a,x){return a+N(x.amount)*window.hqFR(x.months,x.date)},0)+(sharePaid/16);
  var f=hqFundSplit(duesPaid+sharePaid,!!(st.welfareOff||m.welfareOff),fa);return f.med+f.gen}catch(e){return 0}}
 function render(){
  var b=document.getElementById('loanBoard');if(!b)return;var c=cfg(),e=elig();
@@ -2985,6 +2985,211 @@ if(typeof _rf2==='function'){window.renderFunds=renderFunds=function(d){var r=_r
  var _nb=window.hqNoticeBanner;window.hqNoticeBanner=function(ns){try{notices=(Array.isArray(ns)?ns:[]).slice(0,5);render()}catch(e){}return _nb&&_nb.apply(this,arguments)};
  setInterval(tick,1000);setInterval(load,300000);document.addEventListener('visibilitychange',function(){if(!document.hidden)load()});
  maint();var iv=setInterval(function(){if(document.getElementById('homeTop')){clearInterval(iv);render();load()}},200);
+})();
+</script>
+<style id="hq-modern">
+.home-top .hm-btns{display:flex;gap:8px;align-items:center}
+.hm-hc{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0 2px;padding:5px 10px;border-radius:10px;background:rgba(255,255,255,.12);color:#f4ead0;font-size:12.5px;font-weight:700;flex-wrap:wrap}
+.hm-hc .t{color:#ffe08a}.hm-hc .u{flex-basis:100%;font-size:10.5px;font-weight:500;color:#cfe3dc;margin-top:-1px}
+#homeTop .ht-clock{display:none!important}
+.fx-foot span:last-child{display:none}
+#hmPx{display:none;margin-top:4px}#profile.active ~ #hmPx{display:block}
+.home-hero{padding:10px 14px 12px!important}
+.home-hero .durood.hero{font-size:12.5px!important;margin:0 0 2px!important}
+.home-hero .balance-big{font-size:24px!important;line-height:1.1!important}
+.home-hero #dashTotalPaid{display:inline-block}
+.home-hero #dashTotalPaid.hm-l:before{content:'মোট পরিশোধ  ';font-size:12px;font-weight:600;color:#d5e6e1}
+.home-hero #dashTotalPaid ~ *{}
+.home-hero .welcome{margin-top:2px!important}
+.home-hero .home-stats{margin-top:4px!important}
+.home-hero .home-stats>div{padding:5px 8px!important}
+.hm-hc{margin:4px 0 0!important;padding:3px 9px!important;font-size:11.5px!important}
+.hm-hc .u{font-size:10px!important}
+#profile .card.profile{display:none!important}
+.hm-ylb{font-size:10.5px;color:var(--hp-mut);margin:7px 0 0;font-weight:700}
+.hm-ms.r3{grid-template-columns:repeat(12,1fr);margin-top:3px}
+.hm-th{width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:18px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.hm-donut{display:flex;align-items:center;gap:12px;margin:0 0 6px;padding:2px}
+.hm-det{margin-top:6px}.hm-det summary{cursor:pointer;font-weight:700;font-size:12.5px;color:var(--hp-mut);padding:4px 0}.hm-det .fx-grid{margin-top:6px}
+.hm-dc{position:relative;flex:none;width:100px;height:100px}
+.hm-dc svg{width:100px;height:100px;transform:rotate(-90deg);display:block}
+.hm-dc circle{fill:none;stroke-width:16}
+.hm-dc .bg{stroke:var(--hp-line)}
+.hm-dc .sg{transition:stroke-dasharray 1.1s cubic-bezier(.2,.8,.2,1)}
+.hm-dc .ct{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.25}
+.hm-dc .ct small{font-size:9.5px;color:var(--hp-mut)}.hm-dc .ct b{font-size:12.5px;color:var(--hp-tx)}
+.hm-lg{flex:1;min-width:0;display:grid;gap:4px;font-size:12px;color:var(--hp-tx)}
+.hm-lg div{display:flex;align-items:center;gap:6px}
+.hm-lg i{width:10px;height:10px;border-radius:50%;flex:none;background:var(--c)}
+.hm-lg span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hm-lg b{font-weight:700;color:var(--hp-tx)}
+.hm-year{background:var(--hp-bg);color:var(--hp-tx);border:1.5px solid var(--hp-line);border-radius:14px;padding:8px 10px;margin:0 0 8px}
+.hm-yh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;font-size:13.5px}
+.hm-yh small{font-weight:500;color:var(--hp-mut);font-size:11.5px}
+.hm-trk{height:6px;border-radius:6px;background:var(--hp-line);overflow:hidden;margin-top:6px}
+.hm-trk i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#12a672,#e3b93c);transition:width 1s ease}
+.hm-ms{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;margin-top:7px}
+.hm-m{text-align:center;font-size:8.5px;padding:4px 0;white-space:nowrap;overflow:hidden;border-radius:6px;border-radius:9px;border:1px solid var(--hp-line);background:var(--hp-soft);color:var(--hp-mut);line-height:1.2}
+.hm-m.p{background:linear-gradient(135deg,#12a672,#0a7a52);color:#fff;border-color:transparent;font-weight:700}
+.hm-m.late{background:#fff4dc;color:#946200;border-color:#f0d9a0}
+.hm-m.now{outline:2px solid #e3b93c;outline-offset:1px}
+body.hq-dark .hm-m.late{background:#3a2f12;color:#f2c75c;border-color:#5a4817}
+.hm-note{font-size:10.5px;color:var(--hp-mut);margin-top:7px;line-height:1.5}
+.hm-mc{border-radius:20px;padding:14px;color:#fff;background:linear-gradient(135deg,#0b6b4f 0%,#06483f 55%,#102f31 100%);border:2px solid #e3b93c;box-shadow:0 8px 22px rgba(6,72,63,.35);margin:0 0 12px;position:relative;overflow:hidden}
+.hm-mc:after{content:"";position:absolute;right:-40px;top:-40px;width:150px;height:150px;border-radius:50%;background:rgba(227,185,60,.12)}
+.hm-mct{display:flex;align-items:center;gap:10px;position:relative;z-index:1}
+.hm-mct img{width:40px;height:40px;border-radius:50%;background:#fff;object-fit:cover}
+.hm-mct b{display:block;font-size:14px}.hm-mct small{color:#e3b93c;font-size:11px}
+.hm-mcm{display:flex;gap:12px;align-items:center;margin-top:12px;position:relative;z-index:1}
+.hm-ph{width:66px;height:80px;border-radius:12px;background:rgba(255,255,255,.15);border:2px solid #e3b93c;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:30px;flex:none}
+.hm-ph img{width:100%;height:100%;object-fit:cover}
+.hm-mi{flex:1;min-width:0;font-size:12px;line-height:1.65}
+.hm-mi .nm{font-size:15px;font-weight:800;line-height:1.3;margin-bottom:2px;word-break:break-word}
+.hm-qr{flex:none;background:#fff;border-radius:10px;padding:3px;line-height:0}
+.hm-mcf{margin-top:10px;font-size:11px;color:#d5e6e1;position:relative;z-index:1;display:flex;justify-content:space-between}
+.hm-mcb{display:block;width:100%;margin:0 0 12px;padding:10px;border:0;border-radius:12px;background:linear-gradient(135deg,#12a672,#0a7a52);color:#fff;font:700 14px inherit;font-family:inherit;cursor:pointer}
+.hm-ov{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:16px}
+.hm-ovb{background:#13233d;color:#fff;border-radius:18px;padding:14px;max-width:420px;width:100%;text-align:center}
+.hm-ovb img{width:100%;border-radius:12px;display:block;margin-bottom:10px}
+.hm-ovb button{border:0;border-radius:12px;padding:9px 14px;font:700 13px inherit;font-family:inherit;margin:3px;cursor:pointer;background:#12a672;color:#fff}
+.hm-ovb button.x{background:#475569}
+.hm-ovb small{display:block;color:#aab6c3;margin-top:6px;font-size:11px;line-height:1.5}
+</style>
+<script id="hq-modern-js">
+(function(){
+ var $=function(i){return document.getElementById(i)};
+ var BN='০১২৩৪৫৬৭৮৯';function bn(n){return String(n).replace(/\d/g,function(x){return BN[x]})}
+ var MN=['জানু','ফেব','মার্চ','এপ্র','মে','জুন','জুল','আগ','সেপ','অক্টো','নভে','ডিসে'];
+ var COL={med:'#3b82f6',gen:'#10b981',fnd:'#f59e0b',wel:'#ec4899'};
+ function split(d){
+  var m=(d&&d.member)||{},dues=(d&&d.dues)||[],shares=(d&&d.sharePayments)||[],num=function(v){return Number(v||0)};
+  var dp=dues.reduce(function(a,x){return a+num(x.amount)},0);
+  var sp=Math.max(num(m.sharePaid),shares.reduce(function(a,x){return a+num(x.amount)},0));
+  var off=!!((d&&d.statement&&d.statement.welfareOff)||m.welfareOff);
+  var fa=dues.reduce(function(a,x){return a+num(x.amount)*hqFR(x.months,x.date)},0)+sp/16;
+  return hqFundSplit(dp+sp,off,fa);
+ }
+ /* ১. ডোনাট */
+ function donut(d){
+  var card=document.querySelector('#fundBoard .fx-card');if(!card||card.querySelector('.hm-donut'))return;
+  var f=split(d),R=52,C=2*Math.PI*R,keys=['med','gen','fnd','wel'],names={med:'মেডিকেল',gen:'জেনারেল',fnd:'পরিচালনা',wel:'মানব কল্যাণ'};
+  var segs='',off=0,lg='';
+  keys.forEach(function(k){var v=f[k]||0,len=f.total>0?v/f.total*C:0;
+   if(len>0)segs+='<circle class="sg" data-l="'+len.toFixed(2)+'" cx="64" cy="64" r="'+R+'" stroke="'+COL[k]+'" stroke-dasharray="0 '+C.toFixed(2)+'" stroke-dashoffset="'+(-off).toFixed(2)+'"/>';
+   off+=len;
+   var base=(f.med||0)+(f.gen||0)+(f.wel||0),pc=base>0?Math.round(v/base*1000)/10:0;
+   lg+='<div style="--c:'+COL[k]+'"><i></i><span>'+names[k]+'</span><b>'+(k==='fnd'?'অতিরিক্ত '+taka(v):bn(pc)+'%')+'</b></div>'});
+  var h=document.createElement('div');h.className='hm-donut';
+  h.innerHTML='<div class="hm-dc"><svg viewBox="0 0 128 128"><circle class="bg" cx="64" cy="64" r="'+R+'"/>'+segs+'</svg><div class="ct"><small>সর্বমোট</small><b>'+taka(f.total)+'</b></div></div><div class="hm-lg">'+lg+'</div>';
+  var gr=card.querySelector('.fx-grid');if(gr){var dt=document.createElement('details');dt.className='hm-det';dt.innerHTML='<summary>ফান্ডের বিস্তারিত দেখুন ▾</summary>';gr.parentNode.insertBefore(dt,gr);dt.appendChild(gr)}
+  var head=card.querySelector('.fx-head');(head?head.parentNode:card).insertBefore(h,head?head.nextSibling:card.firstChild);
+  requestAnimationFrame(function(){requestAnimationFrame(function(){h.querySelectorAll('.sg').forEach(function(c){c.setAttribute('stroke-dasharray',c.getAttribute('data-l')+' '+C.toFixed(2))})})});
+ }
+ /* ২. মাসওয়ারি অগ্রগতি (২০২৫ অক্টোবর থেকে সবার জন্য) */
+ function year(d){
+  var fb=$('fundBoard');if(!fb||!fb.parentNode)return;
+  var dues=(d&&d.dues)||[];
+  var now=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Dhaka'}));var Y=now.getFullYear(),cm=now.getMonth();
+  var paid={};dues.forEach(function(x){var ks=(x.months&&x.months.length)?x.months:[String(x.date||'').slice(0,7)];ks.forEach(function(k){paid[String(k).slice(0,7)]=1})});
+  var START='2025-10',cnt=0,tot=0;
+  function key(y,i){return y+'-'+('0'+(i+1)).slice(-2)}
+  function row(y,from){var h='';for(var i=from;i<12;i++){var k=key(y,i);if(k>key(Y,cm))break;tot++;var cl='hm-m';if(paid[k]){cl+=' p';cnt++}else if(k<key(Y,cm))cl+=' late';if(k==key(Y,cm))cl+=' now';h+='<div class="'+cl+'">'+MN[i]+'</div>'}return h}
+  var past='';for(var y=2025;y<Y;y++)past+='<div class="hm-ylb">'+bn(y)+'</div><div class="hm-ms r3">'+row(y,y==2025?9:0)+'</div>';
+  var cur='<div class="hm-ylb">'+bn(Y)+'</div><div class="hm-ms r3">'+row(Y,0)+'</div>';
+  var all=0;for(var yy=2025;yy<=Y;yy++){for(var i=(yy==2025?9:0);i<12;i++){if(key(yy,i)<=key(Y,cm))all++}}
+  var el=$('hqYear');if(!el){el=document.createElement('div');el.id='hqYear';el.className='hm-year';fb.parentNode.insertBefore(el,fb)}
+  var pc=all?Math.round(cnt/all*100):0;
+  el.innerHTML='<div class="hm-yh"><span>📅 মাসওয়ারি জমা (অক্টোবর ২০২৫ থেকে)</span><small>'+bn(cnt)+'/'+bn(all)+' মাস</small></div><div class="hm-trk"><i data-w="'+pc+'"></i></div>'+past+cur+'<div class="hm-note">সবুজ = জমা, হলুদ = রেকর্ডে নেই</div>';
+  requestAnimationFrame(function(){requestAnimationFrame(function(){var i=el.querySelector('.hm-trk i');if(i)i.style.width=i.getAttribute('data-w')+'%'})});
+ }
+ /* ৩. ডার্ক মোড বাটন */
+ function themeBtn(){
+  var top=document.querySelector('.home-top');if(!top||$('hmTheme'))return;
+  var g=top.querySelector('.gear');var w=document.createElement('div');w.className='hm-btns';
+  var b=document.createElement('button');b.id='hmTheme';b.className='hm-th';b.type='button';b.setAttribute('aria-label','থিম বদলান');
+  b.onclick=function(){var dk=document.body.classList.contains('hq-dark');if(window.hpTheme)window.hpTheme(!dk);sync()};
+  top.appendChild(w);w.appendChild(b);if(g)w.appendChild(g);sync();
+ }
+ function sync(){var b=$('hmTheme');if(b)b.textContent=document.body.classList.contains('hq-dark')?'☀️':'🌙'}
+ /* ৪. সদস্য কার্ড */
+ var CARD={};
+ function mask(p){p=String(p||'');return p.length>=8?p.slice(0,3)+'•••••'+p.slice(-3):p}
+ function logoSrc(){var i=document.querySelector('.home-hero .logo img');return i?i.src:''}
+ function card(d){
+  var pf=$('profile');if(!pf)return;var base=pf.querySelector('.card.profile');if(!base||$('hmMc'))return;
+  var m=(d&&d.member)||{};CARD={name:m.name||'',no:m.memberNo||'',join:m.joinDate||'',phone:m.phone||'',shares:m.shares,photo:(m.photo&&/^data:image\//.test(m.photo))?m.photo:''};
+  var qr=window.HQ_QR?window.HQ_QR('HQRA-MEMBER:'+CARD.no,78):'';
+  var w=document.createElement('div');
+  w.innerHTML='<div class="hm-mc" id="hmMc"><div class="hm-mct"><img src="'+logoSrc()+'" alt=""><div><b>এইচকিউরা (HQRA) ফাউন্ডেশন</b><small>ডিজিটাল সদস্য কার্ড</small></div></div><div class="hm-mcm"><div class="hm-ph">'+(CARD.photo?'<img src="'+CARD.photo+'" alt="">':'👤')+'</div><div class="hm-mi"><div class="nm">'+safe(CARD.name||'-')+'</div><div>সদস্য নং: <b>'+safe(CARD.no||'-')+'</b></div><div>যোগদান: '+safe(CARD.join||'-')+'</div><div>মোবাইল: '+safe(mask(CARD.phone)||'-')+'</div></div><div class="hm-qr">'+qr+'</div></div><div class="hm-mcf"><span>✔ সদস্য সক্রিয়</span><span>শেয়ার: '+bn(Number(CARD.shares||0))+' টি</span></div></div><button class="hm-mcb" type="button" onclick="hmCardSave()">📥 কার্ডটি ছবি হিসেবে সেভ / শেয়ার করুন</button>';
+  base.parentNode.insertBefore(w.children[0],base.nextSibling);
+  var bt=w.children[0];if(bt){var mc=$('hmMc');mc.parentNode.insertBefore(bt,mc.nextSibling)}
+ }
+ function loadImg(src){return new Promise(function(res){if(!src)return res(null);var i=new Image();i.onload=function(){res(i)};i.onerror=function(){res(null)};i.src=src})}
+ function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+ window.hmCardSave=async function(){
+  try{
+   var W=1000,H=620,cv=document.createElement('canvas');cv.width=W;cv.height=H;var c=cv.getContext('2d');
+   var g=c.createLinearGradient(0,0,W,H);g.addColorStop(0,'#0b6b4f');g.addColorStop(.55,'#06483f');g.addColorStop(1,'#102f31');
+   rr(c,0,0,W,H,40);c.fillStyle=g;c.fill();c.lineWidth=6;c.strokeStyle='#e3b93c';rr(c,3,3,W-6,H-6,38);c.stroke();
+   var F="'Noto Sans Bengali','Hind Siliguri',sans-serif";
+   var lg=await loadImg(logoSrc());
+   if(lg){c.save();c.beginPath();c.arc(90,90,46,0,7);c.clip();c.fillStyle='#fff';c.fillRect(44,44,92,92);c.drawImage(lg,44,44,92,92);c.restore()}
+   c.fillStyle='#fff';c.font='bold 34px '+F;c.fillText('এইচকিউরা (HQRA) ফাউন্ডেশন',160,82);
+   c.fillStyle='#e3b93c';c.font='26px '+F;c.fillText('ডিজিটাল সদস্য কার্ড',160,120);
+   var ph=await loadImg(CARD.photo);
+   c.save();rr(c,50,170,200,250,22);c.clip();c.fillStyle='rgba(255,255,255,.15)';c.fillRect(50,170,200,250);
+   if(ph)c.drawImage(ph,50,170,200,250);else{c.fillStyle='#fff';c.font='90px sans-serif';c.textAlign='center';c.fillText('👤',150,330);c.textAlign='left'}
+   c.restore();c.lineWidth=5;c.strokeStyle='#e3b93c';rr(c,50,170,200,250,22);c.stroke();
+   c.fillStyle='#fff';c.font='bold 38px '+F;var words=String(CARD.name||'-').split(/\s+/),ln=[''],mw=430;words.forEach(function(w){var t=(ln[ln.length-1]+' '+w).trim();if(c.measureText(t).width>mw&&ln[ln.length-1])ln.push(w);else ln[ln.length-1]=t});ln=ln.slice(0,2);var y0=205;ln.forEach(function(t,i){c.fillText(t,285,y0+i*46)});var yb=y0+ln.length*46+14;
+   var jt=$('hmMc')?($('hmMc').querySelectorAll('.hm-mi div')[2]||{}).textContent:'';
+   c.font='28px '+F;c.fillText('সদস্য নং: '+(CARD.no||'-'),285,yb+10);c.fillText(jt||('যোগদান: '+(CARD.join||'-')),285,yb+55);c.fillText('মোবাইল: '+mask(CARD.phone),285,yb+100);
+   var q=$('hmMc')&&$('hmMc').querySelector('.hm-qr svg');
+   if(q){var s=new XMLSerializer().serializeToString(q);var qi=await loadImg('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s));c.fillStyle='#fff';rr(c,740,170,210,210,16);c.fill();if(qi)c.drawImage(qi,748,178,194,194)}
+   c.fillStyle='#d5e6e1';c.font='26px '+F;c.fillText('✔ সদস্য সক্রিয়',50,540);c.textAlign='right';c.fillText('শেয়ার: '+bn(Number(CARD.shares||0))+' টি',950,540);c.textAlign='left';
+   var url=cv.toDataURL('image/png');
+   var o=document.createElement('div');o.className='hm-ov';
+   o.innerHTML='<div class="hm-ovb"><img src="'+url+'" alt="কার্ড"><a id="hmDl" download="HQRA-member-card.png" href="'+url+'"><button type="button">⬇️ ডাউনলোড</button></a><button type="button" id="hmSh">📤 শেয়ার</button><button type="button" class="x" id="hmX">বন্ধ</button><small>ডাউনলোড না হলে ছবিটি স্ক্রিনশট নিয়ে রাখুন। QR-এ শুধু আপনার সদস্য নম্বর আছে, টাকার তথ্য নেই।</small></div>';
+   document.body.appendChild(o);
+   $('hmX').onclick=function(){o.remove()};
+   $('hmSh').onclick=function(){cv.toBlob(function(b){try{var f=new File([b],'HQRA-member-card.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:'HQRA সদস্য কার্ড'});else alert('এই ফোনে সরাসরি শেয়ার চলছে না। স্ক্রিনশট নিন।')}catch(e){alert('শেয়ার করা যায়নি। স্ক্রিনশট নিন।')}})};
+  }catch(e){alert('কার্ড বানানো যায়নি।');console.warn(e)}
+ };
+
+
+ /* স্থান বদল: দ্রুত সুবিধা + যোগাযোগ → প্রোফাইল, ব্যানার → সবুজ অংশের নিচে */
+ function relayout(){
+  var home=$('home'),pf=$('profile');if(!home||!pf)return;
+  var px=$('hmPx');if(!px){px=document.createElement('div');px.id='hmPx';pf.parentNode.insertBefore(px,pf.nextSibling)}
+  ['hpTools','homeExtra'].forEach(function(id){var e=$(id);if(e&&e.parentNode!==px)px.appendChild(e)});
+  var hero=document.querySelector('.home-hero'),nb=$('noticeBanner');
+  if(hero&&nb&&hero.nextElementSibling!==nb)hero.parentNode.insertBefore(nb,hero.nextSibling);
+  var tp=$('dashTotalPaid');if(tp){tp.classList.add('hm-l');var pv=tp.previousElementSibling;if(pv)pv.style.display='none'}
+ }
+ /* হিরোতে সময় + হালনাগাদ */
+ var UPD='';
+ function hcTxt(){var d=new Date(),h=d.getHours(),m=d.getMinutes(),p=h<4?'রাত':h<6?'ভোর':h<12?'সকাল':h<15?'দুপুর':h<18?'বিকাল':h<20?'সন্ধ্যা':'রাত',h12=h%12||12;
+  var dt=d.toLocaleDateString('bn-BD',{timeZone:'Asia/Dhaka',weekday:'short',day:'numeric',month:'long',year:'numeric'});
+  return [dt,p+' '+bn(h12)+':'+bn(('0'+m).slice(-2))]}
+ function heroClock(d){
+  var up=(d&&d.statement&&d.statement.updatedAt)?new Date(d.statement.updatedAt):null;
+  UPD=(up&&!isNaN(up)&&window.hqDateTime)?hqDateTime(up):'';
+  var hero=document.querySelector('.home-hero');if(!hero)return;
+  var el=$('hmHc');if(!el){el=document.createElement('div');el.id='hmHc';el.className='hm-hc';var top=hero.querySelector('.home-top');top.parentNode.insertBefore(el,top.nextSibling)}
+  hcTick();
+ }
+ function hcTick(){var el=$('hmHc');if(!el)return;var c=hcTxt();
+  el.innerHTML='<span>'+c[0]+'</span><span class="t">🕐 '+c[1]+'</span>'+(UPD?'<span class="u">🔄 আপনার তথ্য হালনাগাদ: '+UPD+'</span>':'');
+  var on=!!document.querySelector('#homeTop .ht-clock');el.style.display=on||!document.getElementById('homeTop').innerHTML?'':'none'}
+ setInterval(hcTick,20000);
+ var _r=renderCustomerData;renderCustomerData=function(d){_r.apply(this,arguments);
+  try{heroClock(d)}catch(e){console.warn('hc',e)}
+  try{relayout()}catch(e){console.warn('relayout',e)}
+  try{donut(d)}catch(e){console.warn('donut',e)}
+  try{year(d)}catch(e){console.warn('year',e)}
+  try{card(d)}catch(e){console.warn('card',e)}
+  try{themeBtn()}catch(e){console.warn('themeBtn',e)}};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',themeBtn);else themeBtn();
+ new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['class']});
 })();
 </script>
 </body></html>
