@@ -2551,7 +2551,71 @@ function stmtHtml(){
  +'<h3>Fund Distribution Of Total Paid</h3><table class="t f"><tr><th>Fund</th><th style="text-align:center">Share</th><th class="r">Amount (BDT)</th></tr>'+funds+'<tr class="tot"><td colspan="2">TOTAL PAID</td><td class="r">BDT '+fm(tot)+'</td></tr></table>'
  +'<div class="words"><b>Amount in words:</b> '+words(tot)+'</div>'
  +'<div class="note"><b>Note:</b> Please report any discrepancy to the Foundation within 14 days of this statement. This is a computer-generated statement.</div>'
- +'<div class="foot"><span>Computer-generated official statement</span><span>HQRA Foundation</span></div></body></html>';
+ +'<div class="foot"><span>Computer-generated official statement</span><span>HQRA Foundation</span></div><script id="hqra-bot">
+/* ===== স্বয়ংক্রিয় উত্তর (ফাউন্ডেশন সহকারী) — কোনো বাইরের সার্ভিস/কী লাগে না ===== */
+(function(){
+ var num=function(v){return Number(v||0)};
+ var bnn=function(n){return String(n).replace(/\d/g,function(d){return '০১২৩৪৫৬৭৮৯'[d]})};
+ var tk=function(n){return '৳'+bnn(Math.round(num(n)).toLocaleString('en-US'))};
+ function D(){return window.HQRA_MEMBER_DATA||{}}
+ function norm(s){return String(s||'').toLowerCase().replace(/[?।!,.]/g,' ').replace(/\s+/g,' ').trim()}
+ function has(q,arr){for(var i=0;i<arr.length;i++){if(q.indexOf(arr[i])>-1)return true}return false}
+ function acct(){
+  var d=D(),m=d.member||{},dues=d.dues||[],st=d.statement||{};
+  var paid=dues.reduce(function(a,x){return a+num(x.amount)},0);
+  var exp=num(m.duesExpected);
+  var due=(typeof m.duesDue==='number'&&isFinite(m.duesDue))?m.duesDue:Math.max(0,exp-paid);
+  var last=dues[0];
+  return {m:m,paid:paid,due:due,last:last,st:st,adv:num(st.advance)}
+}
+ var RULES=[
+  {k:['সালাম','assalam','আসসালামু','হাই','হ্যালো','hello','hi ','শুভ'],a:function(){return 'ওয়ালাইকুমুস সালাম! আমি ফাউন্ডেশনের স্বয়ংক্রিয় সহকারী। আপনার জমা, বকেয়া, ফান্ড, টাকা তোলা বা যোগাযোগ সম্পর্কে জিজ্ঞাসা করতে পারেন।'}},
+  {k:['বকেয়া','বাকি','বাকী','due','কত টাকা দিতে','কত দিতে'],a:function(){var a=acct();return a.due>0?'আপনার বর্তমান বকেয়া '+tk(a.due)+'। হোম পাতার "জমা দিন" বাটন থেকে বিকাশে জমা দিতে পারবেন।':'মাশাআল্লাহ, আপনার কোনো বকেয়া নেই।'+(a.adv>0?' অগ্রিম জমা আছে '+tk(a.adv)+'।':'')}},
+  {k:['মোট জমা','কত জমা','জমা কত','জমা দিয়েছি','মোট প্রদান','মোট দিয়েছি'],a:function(){var a=acct();return 'আপনার মোট জমা '+tk(a.paid)+'।'+(a.last?' সর্বশেষ জমা: '+tk(a.last.amount)+' ('+(a.last.date||'-')+')।':'')}},
+  {k:['মাসিক','প্রতি মাসে','মাসে কত','কিস্তি কত','চাঁদা'],a:function(){var a=acct();return a.m.duesAmount?'আপনার মাসিক জমা '+tk(a.m.duesAmount)+'।'+(a.m.nextDuesDate?' পরবর্তী তারিখ: '+a.m.nextDuesDate+'।':''):'আপনার মাসিক জমার পরিমাণ "জমা" ট্যাবে দেখতে পারবেন।'}},
+  {k:['শেয়ার','share'],a:function(){var a=acct();return 'আপনার শেয়ার সংখ্যা '+bnn(num(a.m.shares))+' টি। বিস্তারিত "শেয়ার" ট্যাবে আছে।'}},
+  {k:['সর্বশেষ','শেষ জমা','last','কবে দিয়েছি'],a:function(){var a=acct();return a.last?'আপনার সর্বশেষ জমা '+tk(a.last.amount)+', তারিখ '+(a.last.date||'-')+'।':'এখনো কোনো জমার রেকর্ড পাওয়া যায়নি।'}},
+  {k:['অগ্রিম','advance'],a:function(){var a=acct();return a.adv>0?'আপনার অগ্রিম জমা '+tk(a.adv)+'।':'বর্তমানে আপনার কোনো অগ্রিম জমা নেই।'}},
+  {k:['কিভাবে জমা','কীভাবে জমা','জমা দিব','জমা দেব','জমা দিতে','বিকাশ','bkash','পেমেন্ট','payment','টাকা পাঠা'],a:function(){return 'জমা দিতে: হোম পাতায় "💳 জমা দিন" বাটনে চাপুন → মাস ও পরিমাণ বেছে বিকাশে পাঠান। জমা অ্যাডমিন যাচাই করলে হিসাবে যুক্ত হবে।'}},
+  {k:['তুল','উইথড্র','withdraw','ফেরত','টাকা নিতে','টাকা পেতে'],a:function(){return 'টাকা তুলতে হোম পাতার "💸 টাকা তুলুন" বাটনে চাপুন। অনুরোধ অ্যাডমিন যাচাই করে বিকাশে পাঠাবেন।'}},
+  {k:['ফান্ড','তহবিল','মেডিকেল','জেনারেল','মানব কল্যাণ','কল্যাণ'],a:function(){return 'জমার টাকা ভাগ হয়: ফাউন্ডেশন পরিচালনা ফান্ড বাদে বাকি টাকার মেডিকেল ফান্ড ৪৫%, জেনারেল ফান্ড ৪৫% ও মানব কল্যাণ ফান্ড ১০%। বিস্তারিত হোম পাতার ফান্ড চার্টে দেখুন।'}},
+  {k:['কবে থেকে','শুরু','অক্টোবর','২০২৫'],a:function(){return 'ফাউন্ডেশনের হিসাব সবার জন্য ২০২৫ সালের অক্টোবর মাস থেকে ধরা হয়, যিনি যখনই যোগ দিন না কেন।'}},
+  {k:['কার্ড','পরিচয়','আইডি','id card'],a:function(){return 'আপনার ডিজিটাল সদস্য কার্ড হোম পাতায় আছে। সেখান থেকে ছবি হিসেবে সংরক্ষণ করতে পারবেন।'}},
+  {k:['রসিদ','রিসিট','receipt','স্টেটমেন্ট','statement','প্রিন্ট','পিডিএফ','pdf'],a:function(){return 'রসিদ ও স্টেটমেন্ট "লেনদেন" বা "জমা" ট্যাব থেকে প্রিন্ট/পিডিএফ করা যায়।'}},
+  {k:['পাসওয়ার্ড','password','লগইন','login','ঢুকতে','প্রবেশ'],a:function(){return 'লগইন বা পাসওয়ার্ডের সমস্যা হলে এখানে লিখে জানান বা ফাউন্ডেশনের সাথে যোগাযোগ করুন। নিরাপত্তার জন্য পাসওয়ার্ড কাউকে বা চ্যাটে বলবেন না।'}},
+  {k:['যোগাযোগ','ফোন','নম্বর','নাম্বার','ইমেইল','মোবাইল','contact','অফিস'],a:function(){var c=(acct().st.contact)||{};var s='ফাউন্ডেশনের সাথে যোগাযোগ:';if(c.phone)s+=' 📞 '+c.phone;if(c.email)s+=' ✉️ '+c.email;return (c.phone||c.email)?s:'যোগাযোগের তথ্য প্রোফাইল পাতায় আছে।'}},
+  {k:['অ্যাপ','এপ','সমস্যা','হচ্ছে না','কাজ করছে না','error','এরর','bug'],a:function(){return 'অ্যাপে সমস্যা হলে একবার পাতা রিফ্রেশ করে দেখুন। না হলে সমস্যাটি এখানে লিখে পাঠান, অ্যাডমিন দেখবেন। ডেভেলপার: Nahid Soft।'}},
+  {k:['ধন্যবাদ','জাযাকাল্লাহ','শুকরিয়া','thanks','thank'],a:function(){return 'আলহামদুলিল্লাহ! আর কিছু জানার থাকলে লিখুন।'}}
+ ];
+ function reply(t){
+  var q=' '+norm(t)+' ';
+  for(var i=0;i<RULES.length;i++){if(has(q,RULES[i].k))return RULES[i].a()}
+  return null}
+ window.hqBotReply=reply;
+ /* পাঠানোর পর উত্তর বসাই */
+ function bubble(txt,fallback){
+  var box=document.querySelector('#chat .cbox');if(!box)return;
+  var d=document.createElement('div');d.className='cmsg cad hqbot';
+  d.innerHTML=txt.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'<small>🤖 স্বয়ংক্রিয় উত্তর'+(fallback?'':' • প্রয়োজনে অ্যাডমিনও উত্তর দেবেন')+'</small>';
+  box.appendChild(d);window.scrollTo(0,document.body.scrollHeight)}
+ var _s=window.hqChatSend;
+ window.hqChatSend=async function(){
+  var t=document.getElementById('chatText'),txt=t?(t.value||'').trim():'';
+  var r=await _s.apply(this,arguments);
+  if(txt){var a=reply(txt);setTimeout(function(){bubble(a||'আপনার বার্তা অ্যাডমিনকে পাঠানো হয়েছে। তিনি শীঘ্রই উত্তর দেবেন। জরুরি হলে যোগাযোগ পাতার নম্বরে ফোন করুন।',!a)},700)}
+  return r};
+ /* দ্রুত প্রশ্নের বাটন */
+ var QS=['আমার বকেয়া কত?','মোট জমা কত?','কিভাবে জমা দিব?','টাকা তুলব কিভাবে?','ফান্ড কিভাবে ভাগ হয়?','যোগাযোগ নম্বর'];
+ function chips(){
+  var el=document.getElementById('chat');if(!el||!el.querySelector('.cin')||el.querySelector('.hqchips'))return;
+  var c=document.createElement('div');c.className='hqchips';c.style.cssText='display:flex;gap:6px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:none';
+  QS.forEach(function(q){var b=document.createElement('button');b.type='button';b.textContent=q;b.style.cssText='flex:none;border:1px solid #c9d8cf;background:#eaf4ee;color:#0b3d2e;border-radius:16px;padding:6px 11px;font-size:12.5px;cursor:pointer';b.onclick=function(){var t=document.getElementById('chatText');t.value=q;window.hqChatSend()};c.appendChild(b)});
+  el.querySelector('.cin').parentNode.insertBefore(c,el.querySelector('.cin'))}
+ new MutationObserver(chips).observe(document.getElementById('chat')||document.body,{childList:true,subtree:true});
+})();
+</script>
+</body></html>
+';
 }
 window.printStatement=function(){var d=D0();if(!d.member){return}var html=stmtHtml(),title='HQRA_Statement_'+((d.member||{}).memberNo||'');if(window.HQRA_PRINT&&window.HQRA_PRINT.printHtml){try{window.HQRA_PRINT.printHtml(html,title);return}catch(e){}}var wd=window.open('','_blank');if(!wd){alert('Print could not be started on this phone.');return}wd.document.open();wd.document.write(html+'<scr'+'ipt>window.onload=function(){setTimeout(function(){window.print()},300)}</scr'+'ipt>');wd.document.close()};
 window.hqStmtHtml=stmtHtml;
