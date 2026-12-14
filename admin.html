@@ -2578,11 +2578,7 @@ async function hqraApproveClick(id,btn){
     const m=members.find((x,i)=>hqraMemberKey(x,i)===p.memberKey)||{};
     if(confirm("✅ হিসাবে যুক্ত হয়েছে। সদস্যকে SMS পাঠাবেন?")){
       const num=p.senderNumber||m.phone||"";
-      const mn=k=>{const q=String(k||"").split("-").map(Number);return q[0]&&q[1]?new Date(q[0],q[1]-1,1).toLocaleString("en-US",{month:"long",year:"numeric"}):String(k)};
-      const ms=(p.months||[]).slice().sort().map(mn).join(", ")||"Advance";
-      const dd=String(p.payDate||p.createdAt||"").slice(0,10).split("-").reverse().join("/")||"";
-      const amt=Number(p.amount||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
-      const msg=`Dear\n${p.name||""}\nYour ${p.kind==="share"?"share":"DPS"} installment has been successfully deposited.\nAmount: BDT ${amt}\nDate: ${dd}\nMonth: ${ms}\nAccount: HQRA FOUNDATION\nThank you for your trust and cooperation.\nBest Regards,\n~HQRA FOUNDATION~`;
+      const msg=hqraConfirmMsg(p);
       if(window.HQRA_SMS&&window.HQRA_SMS.sendSms){const r=String(window.HQRA_SMS.sendSms(String(num).replace(/\s+/g,""),msg));alert(r==="OK"?"✅ SMS পাঠানো হয়েছে।":"SMS যায়নি: "+r)}
       else location.href="sms:"+String(num).replace(/\s+/g,"")+"?body="+encodeURIComponent(msg);
     }
@@ -2609,7 +2605,7 @@ function hqraConfirmMsg(p){
   const dd=String(p.payDate||p.createdAt||"").slice(0,10).split("-").reverse().join("/")||"";
   const av=Number(p.amount||0),amt=Number.isInteger(av)?String(av):av.toFixed(2);
   const kind=p.kind==="share"?"share":"DPS";
-  const build=n=>"Dear "+n+", "+kind+" BDT "+amt+" deposited successfully"+(mt?" for "+mt:"")+". Date: "+dd+". Account: HQRA FOUNDATION. Thank you.";
+  const build=n=>"HQRA: Dear "+n+", BDT "+amt+" received ("+kind+(mt?", "+mt:"")+") on "+dd+". Thank you.";
   let name=String(p.name||"").replace(/[^A-Za-z0-9 .\-]/g,"").replace(/\s+/g," ").trim()||"Member";
   while(build(name).length>160&&name.length>3)name=name.slice(0,-1).trim();
   return build(name);
@@ -4679,6 +4675,79 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.add
 #home #fundDash{border-radius:18px}
 .hqra-hero{padding-bottom:14px}
 </style><script id="adm-clean-js">(function(){function f(){var g=document.querySelector('#home .hqra-quick-grid');if(!g||g.querySelector('[data-pr]'))return;var b=document.createElement('button');b.setAttribute('data-pr','1');b.setAttribute('onclick',"showTab('adminAccess',this)");b.innerHTML='<i>💳</i><b>জমার অনুরোধ</b>';g.insertBefore(b,g.children[2])}
-setInterval(f,1500);f()})();</script></body>
+setInterval(f,1500);f()})();</script><script id="hq-xl">(function(){
+/* ===== এক্সেল হিসাব (বছরভিত্তিক শিট, অ্যাপের ডাটা থেকে অটো) ===== */
+var T=new Uint32Array(256);for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;T[n]=c>>>0}
+function crc(b){var c=0xFFFFFFFF;for(var i=0;i<b.length;i++)c=T[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function u8(s){return new TextEncoder().encode(s)}
+function zip(files){var parts=[],cd=[],off=0;
+ files.forEach(function(f){var nm=u8(f.n),d=u8(f.d),cr=crc(d),h=new DataView(new ArrayBuffer(30));
+  h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(10,0,true);h.setUint16(12,0x21,true);h.setUint32(14,cr,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nm.length,true);h.setUint16(28,0,true);
+  parts.push(new Uint8Array(h.buffer),nm,d);
+  var c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(12,0,true);c.setUint16(14,0x21,true);c.setUint32(16,cr,true);c.setUint32(20,d.length,true);c.setUint32(24,d.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+  cd.push(new Uint8Array(c.buffer),nm);off+=30+nm.length+d.length});
+ var cs=0;cd.forEach(function(x){cs+=x.length});var e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+ return new Blob(parts.concat(cd,[new Uint8Array(e.buffer)]),{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+function X(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]}).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'')}
+function col(i){var s='';i++;while(i>0){var m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s}
+/* স্টাইল: 0 সাধারণ,1 শিরোনাম,2 হেডার,3 ঘর,4 নাম,5 লাল(কম জমা),6 মোট,7 লেবেল,8 ধূসর(×),9 সংখ্যা সাদা */
+var STY='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0"/></numFmts><fonts count="4"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="16"/><i/><name val="Arial"/></font><font><b/><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Arial"/></font></fonts><fills count="7"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFC8A47A"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF9DB7EA"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE53935"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF2CC"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEDEDED"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF000000"/></left><right style="thin"><color rgb="FF000000"/></right><top style="thin"><color rgb="FF000000"/></top><bottom style="thin"><color rgb="FF000000"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="10"><xf/>'
++'<xf fontId="1" fillId="2" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
++'<xf fontId="2" fillId="3" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
++'<xf numFmtId="164" fontId="2" borderId="1" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>'
++'<xf fontId="2" borderId="1" applyFont="1" applyBorder="1"/>'
++'<xf numFmtId="164" fontId="3" fillId="4" borderId="1" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>'
++'<xf numFmtId="164" fontId="2" fillId="5" borderId="1" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>'
++'<xf fontId="2" fillId="5" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>'
++'<xf fontId="0" fillId="6" borderId="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>'
++'<xf numFmtId="164" fontId="0" borderId="1" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf></cellXfs></styleSheet>';
+function cell(r,c,v,s){var ref=col(c)+r;if(v===''||v==null)return'<c r="'+ref+'" s="'+(s||0)+'"/>';if(typeof v==='number')return'<c r="'+ref+'" s="'+(s||0)+'"><v>'+v+'</v></c>';return'<c r="'+ref+'" s="'+(s||0)+'" t="inlineStr"><is><t xml:space="preserve">'+X(v)+'</t></is></c>'}
+function sheetXml(rows,widths,merges,freeze,heights){var h='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0">'+(freeze?'<pane xSplit="'+freeze[0]+'" ySplit="'+freeze[1]+'" topLeftCell="'+col(freeze[0])+(freeze[1]+1)+'" activePane="bottomRight" state="frozen"/>':'')+'</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>'+widths.map(function(w,i){return'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>'}).join('')+'</cols><sheetData>';
+ rows.forEach(function(r,i){if(!r)return;h+='<row r="'+(i+1)+'"'+(heights&&heights[i]?' ht="'+heights[i]+'" customHeight="1"':'')+'>'+r.map(function(c,j){return c?cell(i+1,j,c[0],c[1]):''}).join('')+'</row>'});
+ return h+'</sheetData>'+(merges&&merges.length?'<mergeCells count="'+merges.length+'">'+merges.map(function(m){return'<mergeCell ref="'+m+'"/>'}).join('')+'</mergeCells>':'')+'<pageMargins left="0.3" right="0.3" top="0.3" bottom="0.3"/><pageSetup orientation="landscape" fitToHeight="0"/></worksheet>'}
+var MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+function isTransfer(t){return /ট্রান্সফার|transfer/i.test(String(t.category||'')+' '+String(t.title||''))}
+function build(){
+ var ms=members.slice(),now=new Date(),y0=+String(FOUNDATION_START_MONTH).slice(0,4),y1=now.getFullYear(),sheets=[];
+ var inc=0,exp=0;transactions.forEach(function(t){if(isTransfer(t))return;var a=+t.amount||0;if(t.type==='income')inc+=a;else if(t.type==='expense')exp+=a});
+ var short=0;
+ for(var y=y1;y>=y0;y--){
+  var rows=[],mg=[],hts={};var W=[5,34,15,7].concat(MN.map(function(){return 10.5}),[11]);
+  rows[0]=[];rows[1]=[[ 'HQRA FOUNDATION - '+y,1]];for(var c=1;c<17;c++)rows[1][c]=[ '',1];
+  rows[1][14]=['Total Money',7];rows[1][15]=[Math.round(inc),9];rows[1][16]=null;rows[1].length=16;
+  rows[2]=[['This foundation was established in 2025 October .',0]];rows[2][14]=['Total Expense',7];rows[2][15]=[Math.round(exp),9];
+  rows[3]=[];rows[3][14]=['Remaining money',7];rows[3][15]=[Math.round(inc-exp),9];
+  mg.push('A2:N2');hts[1]=34;
+  var hd=['No.','Member Name','Number','Share'].concat(MN,['Total']);rows[4]=hd.map(function(t){return[t,2]});
+  var colT=new Array(12).fill(0),grand=0;
+  ms.forEach(function(m,i){
+   var r=[[i+1,3],[m.name||'',4],[String(m.phone||''),3],[+m.shares||1,3]],tot=0;
+   for(var mo=0;mo<12;mo++){var key=y+'-'+String(mo+1).padStart(2,'0');
+    if(key<FOUNDATION_START_MONTH||key>curMonthKey()){r.push(key<FOUNDATION_START_MONTH?['×',8]:['',9]);continue}
+    var e=memberMonthlyDues(m,key),p=memberDuesPaidMonth(m,key);
+    if(p>0){r.push([Math.round(p),p<e?5:9]);tot+=p;colT[mo]+=p;if(p<e)short++}else r.push(['',9])}
+   r.push([Math.round(tot),6]);grand+=tot;rows.push(r)});
+  var tr=[['',7],['Total',7],['',7],['',7]];colT.forEach(function(v){tr.push([Math.round(v),6])});tr.push([Math.round(grand),6]);rows.push(tr);
+  sheets.push({name:String(y),xml:sheetXml(rows,W,mg,[2,5],hts)});
+ }
+ /* খরচের শিট */
+ var er=[[['Date',2],['Category',2],['Amount',2],['Note',2]]],ex=transactions.filter(function(t){return t.type==='expense'&&!isTransfer(t)}).sort(function(a,b){return String(a.date).localeCompare(String(b.date))}),et=0;
+ ex.forEach(function(t){et+=+t.amount||0;er.push([[t.date||'',3],[t.category||'',4],[+t.amount||0,9],[t.note||t.title||'',4]])});
+ er.push([['',7],['Total',7],[Math.round(et),6],['',7]]);
+ sheets.push({name:'Expense',xml:sheetXml(er,[13,32,12,40],[],[0,1])});
+ return{sheets:sheets,short:short};
+}
+function makeXlsx(){var b=build(),ct='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+b.sheets.map(function(s,i){return'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'}).join('')+'</Types>';
+ var H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+ var f=[{n:'[Content_Types].xml',d:ct},{n:'_rels/.rels',d:H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
+ {n:'xl/workbook.xml',d:H+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+b.sheets.map(function(s,i){return'<sheet name="'+X(s.name)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>'}).join('')+'</sheets></workbook>'},
+ {n:'xl/_rels/workbook.xml.rels',d:H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+b.sheets.map(function(s,i){return'<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>'}).join('')+'<Relationship Id="rId'+(b.sheets.length+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'},
+ {n:'xl/styles.xml',d:STY}].concat(b.sheets.map(function(s,i){return{n:'xl/worksheets/sheet'+(i+1)+'.xml',d:s.xml}}));
+ return{blob:zip(f),short:b.short}}
+window.hqraExcel=function(){try{var r=makeXlsx(),a=document.createElement('a');a.href=URL.createObjectURL(r.blob);a.download='HQRA-Foundation-Hisab-'+curMonthKey()+'.xlsx';document.body.appendChild(a);a.click();setTimeout(function(){a.remove();URL.revokeObjectURL(a.href)},4000);alert('✅ এক্সেল ফাইল তৈরি হয়েছে।\n'+(r.short?'🔴 কম জমা: '+r.short+' টি ঘর লাল চিহ্ন হয়েছে।':'কম জমার কোনো ঘর নেই।'))}catch(e){alert('এক্সেল তৈরি হয়নি: '+e.message);console.warn(e)}};
+window.__hqXlBuild=makeXlsx;
+function btn(){var g=document.querySelector('#home .hqra-quick-grid');if(!g||g.querySelector('[data-xl]'))return;var b=document.createElement('button');b.setAttribute('data-xl','1');b.setAttribute('onclick','hqraExcel()');b.innerHTML='<i>📊</i><b>এক্সেল হিসাব</b>';g.appendChild(b)}
+setInterval(btn,1500);setTimeout(btn,500)})();</script>
+</body>
 
 </html>
